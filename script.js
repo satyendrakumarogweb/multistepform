@@ -28,6 +28,8 @@ const nextBtn = document.getElementById('nextBtn');
 const searchBtn = document.getElementById('searchBtn');
 const destinationInput = document.getElementById('destination');
 const destinationSuggestions = document.getElementById('destinationSuggestions');
+const packageSearchInput = document.getElementById('packageSearch');
+const budgetSearchInput = document.getElementById('budgetSearch');
 const calendarDays = document.getElementById('calendarDays');
 const calendarMonthYear = document.getElementById('calendarMonthYear');
 const prevMonthBtn = document.getElementById('prevMonth');
@@ -80,6 +82,11 @@ function initializeEventListeners() {
         btn.addEventListener('click', () => selectPackage(btn.dataset.value));
     });
 
+    // Package search filtering
+    if (packageSearchInput) {
+        packageSearchInput.addEventListener('input', handlePackageSearchInput);
+    }
+
     // Calendar navigation
     prevMonthBtn.addEventListener('click', () => navigateCalendar(-1));
     nextMonthBtn.addEventListener('click', () => navigateCalendar(1));
@@ -97,6 +104,11 @@ function initializeEventListeners() {
     document.querySelectorAll('.budget-btn').forEach(btn => {
         btn.addEventListener('click', () => selectBudget(btn.dataset.value));
     });
+
+    // Budget search filtering
+    if (budgetSearchInput) {
+        budgetSearchInput.addEventListener('input', handleBudgetSearchInput);
+    }
 
     // Form submission prevention
     form.addEventListener('submit', (e) => {
@@ -247,6 +259,35 @@ function selectDestination(value) {
     saveFormData();
     updateSelectedTags();
     clearError('destinationError');
+}
+
+// Package search filtering
+function handlePackageSearchInput(e) {
+    const query = e.target.value.toLowerCase();
+    const buttons = document.querySelectorAll('.package-btn');
+    let anyVisible = false;
+
+    buttons.forEach(btn => {
+        const text = btn.textContent.trim().toLowerCase();
+        const match = !query || text.includes(query);
+        btn.style.display = match ? 'flex' : 'none';
+        if (match) anyVisible = true;
+    });
+
+    // Optionally we could show a \"no results\" message if needed
+    // Current design keeps it simple and just hides all when no match
+}
+
+// Budget search filtering
+function handleBudgetSearchInput(e) {
+    const query = e.target.value.toLowerCase();
+    const buttons = document.querySelectorAll('.budget-btn');
+
+    buttons.forEach(btn => {
+        const text = btn.textContent.replace(/[,₹]/g, '').trim().toLowerCase();
+        const match = !query || text.includes(query);
+        btn.style.display = match ? 'flex' : 'none';
+    });
 }
 
 // Package selection
