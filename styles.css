@@ -238,6 +238,12 @@ body {
     flex-shrink: 0;
 }
 
+.no-results {
+    padding: 10px 16px;
+    font-size: 14px;
+    color: var(--text-gray);
+}
+
 /* Package Options */
 .package-options {
     display: flex;

@@ -33,6 +33,20 @@ const calendarMonthYear = document.getElementById('calendarMonthYear');
 const prevMonthBtn = document.getElementById('prevMonth');
 const nextMonthBtn = document.getElementById('nextMonth');
 
+// Destination list for searchable dropdown
+const DESTINATIONS = [
+    'Bali',
+    'Paris',
+    'Maldives',
+    'Kerala',
+    'Bangkok',
+    'Singapore',
+    'Dubai',
+    'London',
+    'New York',
+    'Sydney'
+];
+
 // Calendar state
 let currentCalendarDate = new Date(2025, 8, 1); // September 2025
 let selectedStartDate = null;
@@ -55,14 +69,11 @@ function initializeEventListeners() {
     nextBtn.addEventListener('click', goToNextStep);
     searchBtn.addEventListener('click', handleSearch);
 
-    // Destination input
+    // Destination input + suggestions
     destinationInput.addEventListener('input', handleDestinationInput);
     destinationInput.addEventListener('blur', validateDestination);
-    
-    // Destination suggestions
-    destinationSuggestions.querySelectorAll('.suggestion-item').forEach(btn => {
-        btn.addEventListener('click', () => selectDestination(btn.dataset.value));
-    });
+    destinationInput.addEventListener('keydown', handleDestinationKeyDown);
+    renderDestinationSuggestions('');
 
     // Package buttons
     document.querySelectorAll('.package-btn').forEach(btn => {
@@ -160,12 +171,74 @@ function updateStepDisplay() {
     }
 }
 
-// Destination handling
+// Destination handling with live filtering
 function handleDestinationInput(e) {
-    formState.data.destination = e.target.value.trim();
+    const value = e.target.value.trim();
+    formState.data.destination = value;
     saveFormData();
     updateSelectedTags();
     clearError('destinationError');
+    renderDestinationSuggestions(value);
+}
+
+function handleDestinationKeyDown(e) {
+    if (e.key === 'ArrowDown') {
+        const first = destinationSuggestions.querySelector('.suggestion-item');
+        if (first) {
+            e.preventDefault();
+            first.focus();
+        }
+    }
+}
+
+function renderDestinationSuggestions(query) {
+    const q = (query || '').toLowerCase();
+    destinationSuggestions.innerHTML = '';
+
+    const matched = DESTINATIONS.filter(dest =>
+        dest.toLowerCase().includes(q)
+    );
+
+    if (!matched.length) {
+        const noDiv = document.createElement('div');
+        noDiv.className = 'no-results';
+        noDiv.textContent = 'No destinations found';
+        destinationSuggestions.appendChild(noDiv);
+        return;
+    }
+
+    matched.forEach((dest, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'suggestion-item';
+        btn.dataset.value = dest;
+        btn.textContent = dest;
+
+        btn.addEventListener('click', () => selectDestination(dest));
+
+        btn.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                const next = btn.nextElementSibling;
+                if (next && next.classList.contains('suggestion-item')) {
+                    next.focus();
+                }
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                const prev = btn.previousElementSibling;
+                if (prev && prev.classList.contains('suggestion-item')) {
+                    prev.focus();
+                } else {
+                    destinationInput.focus();
+                }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                selectDestination(dest);
+            }
+        });
+
+        destinationSuggestions.appendChild(btn);
+    });
 }
 
 function selectDestination(value) {
@@ -577,6 +650,8 @@ function removeTag(type) {
         case 'destination':
             formState.data.destination = '';
             destinationInput.value = '';
+            // Reset destination suggestions to default full list
+            renderDestinationSuggestions('');
             break;
         case 'package':
             formState.data.package = '';
@@ -661,6 +736,7 @@ function loadFormData() {
             
             renderCalendar();
             updateSelectedTags();
+            renderDestinationSuggestions(formState.data.destination || '');
             initializeNumberControls();
         } catch (e) {
             console.error('Error loading form data:', e);
